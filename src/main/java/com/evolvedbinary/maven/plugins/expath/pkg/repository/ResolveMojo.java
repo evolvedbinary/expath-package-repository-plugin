@@ -211,12 +211,15 @@ public class ResolveMojo extends AbstractMojo {
             if (cacheManager != null) {
                 cacheManager.put(pkg, pkgInfo, path);
             }
+
+            return path;
+
         } catch (final IOException e) {
             throw new MojoExecutionException(e.getMessage(), e);
         }
     }
 
-    private Path moveFile(Path source, Path target) throws IOException {
+    private Path moveFile(final Path source, final Path target) throws IOException {
         try {
             return Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException notSupported) {
