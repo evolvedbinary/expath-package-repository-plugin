@@ -78,7 +78,7 @@ import static com.evolvedbinary.maven.plugins.expath.pkg.repository.XmlUtils.DOC
 @Mojo(name = "resolve", defaultPhase = LifecyclePhase.GENERATE_SOURCES, threadSafe = true, requiresProject = false)
 public class ResolveMojo extends AbstractMojo {
 
-    @Parameter(required = true, defaultValue = "http://exist-db.org/exist/apps/public-repo")
+    @Parameter(defaultValue = "http://exist-db.org/exist/apps/public-repo", required = false)
     private String repoUri;
 
     /**
@@ -86,32 +86,32 @@ public class ResolveMojo extends AbstractMojo {
      */
     @Deprecated
     @Parameter(required = false)
-    private String existDbVersion;
+    @Nullable private String existDbVersion;
 
     @Parameter(required = false)
-    private String elementalVersion;
+    @Nullable private String elementalVersion;
 
     @Parameter(required = false)
-    private String elementalExistDbPkgCompatibleVersion;
+    @Nullable private String elementalExistDbPkgCompatibleVersion;
 
-    @Parameter(required = true, defaultValue = "true")
+    @Parameter(defaultValue = "true", required = false)
     private boolean cache;
 
-    @Parameter(required = true, defaultValue = "${project.build.directory}/xars")
+    @Parameter(defaultValue = "${project.build.directory}/xars", required = true)
     private File outputDirectory;
 
     /**
      * The directory to use as a cache. Default is
      * ${local-repo}/.cache/maven-download-plugin
      */
-    @Parameter
-    private File cacheDirectory;
+    @Parameter(required = false)
+    @Nullable private File cacheDirectory;
 
     @Parameter(required = true)
     private List<Package> packages;
 
-    @Parameter(property = "xar.resolve.offline", defaultValue = "false")
-    public boolean offline;
+    @Parameter(property = "xar.resolve.offline", defaultValue = "false", required = false)
+    private boolean offline;
 
     @Parameter(property = "session")
     private MavenSession session;

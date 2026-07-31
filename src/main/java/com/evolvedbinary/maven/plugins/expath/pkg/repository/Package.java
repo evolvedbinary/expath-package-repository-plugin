@@ -28,74 +28,76 @@ package com.evolvedbinary.maven.plugins.expath.pkg.repository;
 import com.evolvedbinary.j8fu.tuple.Tuple2;
 import org.apache.maven.plugins.annotations.Parameter;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
 import static com.evolvedbinary.j8fu.tuple.Tuple.Tuple;
+import static com.evolvedbinary.maven.plugins.expath.pkg.repository.Utils.isNonEmpty;
 
 public class Package {
 
-    @Parameter
-    private String name;
+    @Parameter(required = false)
+    @Nullable private String name;
 
-    @Parameter
-    private String abbrev;
+    @Parameter(required = false)
+    @Nullable private String abbrev;
 
-    @Parameter
-    private String version;
+    @Parameter(required = false)
+    @Nullable private String version;
 
-    @Parameter
-    private String semanticVersion;
+    @Parameter(required = false)
+    @Nullable private String semanticVersion;
 
-    @Parameter
-    private String semanticVersionMin;
+    @Parameter(required = false)
+    @Nullable private String semanticVersionMin;
 
-    @Parameter
-    private String semanticVersionMax;
+    @Parameter(required = false)
+    @Nullable private String semanticVersionMax;
 
-    public String getName() {
+    public @Nullable String getName() {
         return name;
     }
 
-    public String getAbbrev() {
+    public @Nullable String getAbbrev() {
         return abbrev;
     }
 
-    public String getVersion() {
+    public @Nullable String getVersion() {
         return version;
     }
 
-    public String getSemanticVersion() {
+    public @Nullable String getSemanticVersion() {
         return semanticVersion;
     }
 
-    public String getSemanticVersionMin() {
+    public @Nullable String getSemanticVersionMin() {
         return semanticVersionMin;
     }
 
-    public String getSemanticVersionMax() {
+    public @Nullable String getSemanticVersionMax() {
         return semanticVersionMax;
     }
 
     @Override
     public String toString() {
         final List<Tuple2<String, String>> tuples = new ArrayList<>();
-        if (getName() != null) {
+        if (isNonEmpty(getName())) {
             tuples.add(Tuple("name", getName()));
         }
-        if (getAbbrev() != null) {
+        if (isNonEmpty(getAbbrev())) {
             tuples.add(Tuple("abbrev", getAbbrev()));
         }
-        if (getVersion() != null) {
+        if (isNonEmpty(getVersion())) {
             tuples.add(Tuple("version", getVersion()));
         }
-        if (getSemanticVersion() != null) {
+        if (isNonEmpty(getSemanticVersion())) {
             tuples.add(Tuple("semantic-version", getSemanticVersion()));
         }
-        if (getSemanticVersionMin() != null) {
+        if (isNonEmpty(getSemanticVersionMin())) {
             tuples.add(Tuple("semantic-version-min", getSemanticVersionMin()));
         }
-        if (getSemanticVersionMax() != null) {
+        if (isNonEmpty(getSemanticVersionMax())) {
             tuples.add(Tuple("semantic-version-max", getSemanticVersionMax()));
         }
 
