@@ -55,6 +55,12 @@ public class Package {
     @Parameter(required = false)
     @Nullable private String semanticVersionMax;
 
+    @Parameter(required = false)
+    @Nullable private String setFileNamePropertyName;
+
+    @Parameter(required = false)
+    @Nullable private String setPathPropertyName;
+
     public @Nullable String getName() {
         return name;
     }
@@ -77,6 +83,14 @@ public class Package {
 
     public @Nullable String getSemanticVersionMax() {
         return semanticVersionMax;
+    }
+
+    public @Nullable String getSetFileNamePropertyName() {
+        return setFileNamePropertyName;
+    }
+
+    public @Nullable String getSetPathPropertyName() {
+        return setPathPropertyName;
     }
 
     @Override

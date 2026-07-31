@@ -48,6 +48,7 @@ import org.apache.maven.plugins.annotations.Component;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
+import org.apache.maven.project.MavenProject;
 import org.apache.maven.settings.Proxy;
 import org.apache.maven.settings.crypto.SettingsDecrypter;
 import org.w3c.dom.Document;
@@ -77,6 +78,9 @@ import static com.evolvedbinary.maven.plugins.expath.pkg.repository.XmlUtils.DOC
 
 @Mojo(name = "resolve", defaultPhase = LifecyclePhase.GENERATE_SOURCES, threadSafe = true, requiresProject = false)
 public class ResolveMojo extends AbstractMojo {
+
+    @Parameter(defaultValue = "${project}", readonly = true, required = false)
+    @Nullable private MavenProject project;
 
     @Parameter(defaultValue = "http://exist-db.org/exist/apps/public-repo", required = false)
     private String repoUri;
@@ -153,11 +157,29 @@ public class ResolveMojo extends AbstractMojo {
 
             getLog().info("Attempting to resolve package: " + pkg.toString());
 
-            resolvePackage(pkg);
+            final Path pkgInstancePath = resolvePackage(pkg);
+            final String pkgInstancePathAbsolute = pkgInstancePath.normalize().toAbsolutePath().toString();
+            getLog().info("Wrote package: " + pkg.toString() + " to: " + pkgInstancePathAbsolute);
+
+            if (project != null) {
+
+                @Nullable final String fileNamePropertyName = pkg.getSetFileNamePropertyName();
+                if (isNonEmpty(fileNamePropertyName)) {
+                    final String pkgInstanceFileName = pkgInstancePath.getFileName().toString();
+                    project.getProperties().setProperty(fileNamePropertyName, pkgInstanceFileName);
+                    getLog().debug("Set property: " + fileNamePropertyName + "=" + pkgInstanceFileName);
+                }
+
+                @Nullable final String pathPropertyName = pkg.getSetPathPropertyName();
+                if (isNonEmpty(pathPropertyName)) {
+                    project.getProperties().setProperty(pathPropertyName, pkgInstancePathAbsolute);
+                    getLog().debug("Set property: " + pathPropertyName + "=" + pkgInstancePathAbsolute);
+                }
+            }
         }
     }
 
-    private void resolvePackage(final Package pkg) throws MojoExecutionException, MojoFailureException {
+    private Path resolvePackage(final Package pkg) throws MojoExecutionException, MojoFailureException {
         final Path outputDirectoryPath = outputDirectory.toPath();
         try {
             final CacheManager cacheManager;
@@ -178,7 +200,8 @@ public class ResolveMojo extends AbstractMojo {
                 if (!Files.exists(outputDirectoryPath)) {
                     Files.createDirectories(outputDirectoryPath);
                 }
-                Files.copy(path, outputDirectoryPath.resolve(path.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+                final Path cachedPath = path;
+                path = Files.copy(path, outputDirectoryPath.resolve(path.getFileName()), StandardCopyOption.REPLACE_EXISTING);
                 if (pkgInfo == null) {
                     if (offline || session.isOffline()) {
                         getLog().warn("ResolveMojo is operating in offline mode, so package version could not be checked with remote repo!");
@@ -186,8 +209,8 @@ public class ResolveMojo extends AbstractMojo {
                         getLog().warn("Could not check version with remote repo, no remote info available!");
                     }
                 }
-                getLog().info("Resolved package from cache: " + path.getFileName());
-                return;
+                getLog().info("Resolved package from cache: " + pkg.toString());
+                return path;
             }
 
             if (offline || session.isOffline()) {
@@ -202,14 +225,16 @@ public class ResolveMojo extends AbstractMojo {
                 throw new MojoFailureException("Downloaded file does not match PackageInfo checksum: expected=" + pkgInfo.getSha256() + ", actual=" + pathChecksum);
             }
 
+            getLog().info("Resolved package from server: " + pkg.toString());
+
             if (!Files.exists(outputDirectoryPath)) {
                 Files.createDirectories(outputDirectoryPath);
             }
             path = moveFile(path, outputDirectoryPath.resolve(pkgInfo.getPath()));
-            getLog().info("Resolved package from server: " + path.getFileName());
 
             if (cacheManager != null) {
                 cacheManager.put(pkg, pkgInfo, path);
+                getLog().debug("Cached package: " + pkg.toString());
             }
 
             return path;
