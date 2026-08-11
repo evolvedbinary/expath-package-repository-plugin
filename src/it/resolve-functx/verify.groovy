@@ -30,26 +30,20 @@ import java.security.MessageDigest
 
 import static org.junit.Assert.*
 
-final String GROUP_ID = "org.expath.pkg.it"
-final String ARTIFACT_ID = "xquery-library"
-final String VERSION = "1.0.0"
-
 
 final Path target = basedir.toPath().resolve("target")
 if (!Files.exists(target) || !Files.isDirectory(target)) {
-    System.err.println("target directory is missing.")
-    return false
+    fail("target directory is missing.")
 }
 
 final Path xarOutputDir = target.resolve("xars")
 
 final Path functxXar = xarOutputDir.resolve("functx-1.0.1.xar")
 if (!Files.exists(functxXar)) {
-    System.err.println("xar file is missing.")
-    return false
+    fail("xar file is missing.")
 }
 
-try (final InputStream actualIs = Files.newInputStream(functxXar)) {
+Files.newInputStream(functxXar).with { actualIs ->
     assertEquals("f1b6379b790c20e18b5b2784ad233bcb1149f6da586a4a29c546c7d4d99614e3", checksum(actualIs))
 }
 
@@ -61,7 +55,7 @@ def checksum(final InputStream is) {
         md = dis.getMessageDigest()
 
         // bytes to hex
-        StringBuilder result = new StringBuilder()
+        final StringBuilder result = new StringBuilder()
         for (byte b : md.digest()) {
             result.append(String.format("%02x", b))
         }
