@@ -4,6 +4,7 @@ jobs:
   build-and-test:
     docker:
       - image: cimg/openjdk:8.0
+    resource_class: small
     steps:
       - checkout
       - restore_cache:
