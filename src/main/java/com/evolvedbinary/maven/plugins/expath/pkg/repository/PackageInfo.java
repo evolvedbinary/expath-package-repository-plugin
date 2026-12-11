@@ -38,7 +38,6 @@ import javax.xml.transform.TransformerException;
 import java.io.IOException;
 
 import static com.evolvedbinary.maven.plugins.expath.pkg.repository.XmlUtils.DOCUMENT_BUILDER_FACTORY;
-import static com.evolvedbinary.maven.plugins.expath.pkg.repository.XmlUtils.TRANSFORMER_FACTORY;
 
 class PackageInfo {
 

@@ -25,15 +25,13 @@
  */
 package com.evolvedbinary.maven.plugins.expath.pkg.repository;
 
-import com.evolvedbinary.j8fu.tuple.Tuple2;
 import org.apache.maven.plugins.annotations.Parameter;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.evolvedbinary.j8fu.tuple.Tuple.Tuple;
-import static com.evolvedbinary.maven.plugins.expath.pkg.repository.Utils.isNonEmpty;
+import static com.evolvedbinary.maven.plugins.expath.pkg.repository.Utils.isNotNullOrEmpty;
 
 public class Package {
 
@@ -95,31 +93,38 @@ public class Package {
 
     @Override
     public String toString() {
-        final List<Tuple2<String, String>> tuples = new ArrayList<>();
-        if (isNonEmpty(getName())) {
-            tuples.add(Tuple("name", getName()));
+
+        final List<String> tuples = new ArrayList<>();
+        if (isNotNullOrEmpty(getName())) {
+            tuples.add("name");
+            tuples.add(getName());
         }
-        if (isNonEmpty(getAbbrev())) {
-            tuples.add(Tuple("abbrev", getAbbrev()));
+        if (isNotNullOrEmpty(getAbbrev())) {
+            tuples.add("abbrev");
+            tuples.add(getAbbrev());
         }
-        if (isNonEmpty(getVersion())) {
-            tuples.add(Tuple("version", getVersion()));
+        if (isNotNullOrEmpty(getVersion())) {
+            tuples.add("version");
+            tuples.add(getVersion());
         }
-        if (isNonEmpty(getSemanticVersion())) {
-            tuples.add(Tuple("semantic-version", getSemanticVersion()));
+        if (isNotNullOrEmpty(getSemanticVersion())) {
+            tuples.add("semantic-version");
+            tuples.add(getSemanticVersion());
         }
-        if (isNonEmpty(getSemanticVersionMin())) {
-            tuples.add(Tuple("semantic-version-min", getSemanticVersionMin()));
+        if (isNotNullOrEmpty(getSemanticVersionMin())) {
+            tuples.add("semantic-version-min");
+            tuples.add(getSemanticVersionMin());
         }
-        if (isNonEmpty(getSemanticVersionMax())) {
-            tuples.add(Tuple("semantic-version-max", getSemanticVersionMax()));
+        if (isNotNullOrEmpty(getSemanticVersionMax())) {
+            tuples.add("semantic-version-max");
+            tuples.add(getSemanticVersionMax());
         }
 
         final StringBuilder buf = new StringBuilder();
         buf.append('{');
         for (int i = 0; i < tuples.size(); i++) {
-            buf.append('"').append(tuples.get(i)._1).append('"').append(": ")
-                    .append('"').append(tuples.get(i)._2).append('"');
+            buf.append('"').append(tuples.get(i)).append('"').append(": ")
+                    .append('"').append(tuples.get(++i)).append('"');
 
             if (i < tuples.size() - 1) {
                 buf.append(", ");
@@ -129,6 +134,4 @@ public class Package {
 
         return buf.toString();
     }
-
-
 }

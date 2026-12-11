@@ -29,37 +29,37 @@ import org.junit.Test;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Field;
-import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 public class CacheManagerTest {
 
     @Test
     public void getAbbrevAndOrName() throws NoSuchFieldException, IllegalAccessException {
         Package pkg = createPackage(null, null);
-        PackageDb.AbbrevAndOrName abbrevAndOrName = CacheManager.getAbbrevAndOrName(pkg);
-        assertEquals(Optional.empty(), abbrevAndOrName.getName());
-        assertEquals(Optional.empty(), abbrevAndOrName.getAbbrev());
+        PackageAbbrevAndOrName packageAbbrevAndOrName = CacheManager.getAbbrevAndOrName(pkg);
+        assertNull(packageAbbrevAndOrName.name);
+        assertNull(packageAbbrevAndOrName.abbrev);
 
         final String name = "my-name";
 
         pkg = createPackage(name, null);
-        abbrevAndOrName = CacheManager.getAbbrevAndOrName(pkg);
-        assertEquals(Optional.of(name), abbrevAndOrName.getName());
-        assertEquals(Optional.empty(), abbrevAndOrName.getAbbrev());
+        packageAbbrevAndOrName = CacheManager.getAbbrevAndOrName(pkg);
+        assertEquals(name, packageAbbrevAndOrName.name);
+        assertNull(packageAbbrevAndOrName.abbrev);
 
         final String abbrev = "my-abbrev";
 
         pkg = createPackage(null, abbrev);
-        abbrevAndOrName = CacheManager.getAbbrevAndOrName(pkg);
-        assertEquals(Optional.empty(), abbrevAndOrName.getName());
-        assertEquals(Optional.of(abbrev), abbrevAndOrName.getAbbrev());
+        packageAbbrevAndOrName = CacheManager.getAbbrevAndOrName(pkg);
+        assertNull(packageAbbrevAndOrName.name);
+        assertEquals(abbrev, packageAbbrevAndOrName.abbrev);
 
         pkg = createPackage(name, abbrev);
-        abbrevAndOrName = CacheManager.getAbbrevAndOrName(pkg);
-        assertEquals(Optional.of(name), abbrevAndOrName.getName());
-        assertEquals(Optional.of(abbrev), abbrevAndOrName.getAbbrev());
+        packageAbbrevAndOrName = CacheManager.getAbbrevAndOrName(pkg);
+        assertEquals(name, packageAbbrevAndOrName.name);
+        assertEquals(abbrev, packageAbbrevAndOrName.abbrev);
     }
 
     @SuppressWarnings("unchecked")

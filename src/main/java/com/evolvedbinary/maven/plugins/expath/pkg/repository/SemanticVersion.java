@@ -30,7 +30,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Parser fro Semantic Versioning 2.0.0
+ * Parser for Semantic Versioning 2.0.0
  *
  * See https://semver.org/
  *

@@ -25,7 +25,6 @@
  */
 package com.evolvedbinary.maven.plugins.expath.pkg.repository;
 
-import com.evolvedbinary.j8fu.lazy.LazyVal;
 import org.apache.http.HttpHost;
 import org.apache.http.HttpResponse;
 import org.apache.http.auth.AuthScope;
@@ -71,8 +70,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
-import static com.evolvedbinary.maven.plugins.expath.pkg.repository.Utils.isEmpty;
-import static com.evolvedbinary.maven.plugins.expath.pkg.repository.Utils.isNonEmpty;
+import static com.evolvedbinary.maven.plugins.expath.pkg.repository.Utils.isNotNullOrEmpty;
+import static com.evolvedbinary.maven.plugins.expath.pkg.repository.Utils.isNullOrEmpty;
 import static org.apache.http.HttpStatus.SC_OK;
 import static com.evolvedbinary.maven.plugins.expath.pkg.repository.XmlUtils.DOCUMENT_BUILDER_FACTORY;
 
@@ -130,7 +129,10 @@ public class ResolveMojo extends AbstractMojo {
         .setConnectionRequestTimeout(3_000)
         .build();
 
-    private final LazyVal<List<Proxy>> proxies = new LazyVal<>(() -> MojoUtils.getProxies(session, decrypter));
+    /**
+     * List of proxies which is lazily instantiated by {@link #getProxies()}.
+     */
+    private @Nullable List<Proxy> proxies = null;
 
 
     public ResolveMojo() {
@@ -141,17 +143,17 @@ public class ResolveMojo extends AbstractMojo {
 
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
-        if (isEmpty(elementalVersion) && isEmpty(existDbVersion)) {
+        if (isNullOrEmpty(elementalVersion) && isNullOrEmpty(existDbVersion)) {
             getLog().warn("Either the elementalVersion of existDbVersion (deprecated) configuration parameter should be set!");
         }
 
-        if (isNonEmpty(elementalExistDbPkgCompatibleVersion) && isEmpty(elementalVersion)) {
+        if (isNotNullOrEmpty(elementalExistDbPkgCompatibleVersion) && isNullOrEmpty(elementalVersion)) {
             getLog().error("When the elementalExistDbPkgCompatibleVersion configuration parameter is set, elementalVersion configuration parameter must also be set!");
             throw new MojoFailureException("Configuration parameter elementalExistDbPkgCompatibleVersion was set, but elementalVersion was not");
         }
 
         for (final Package pkg : packages) {
-            if (isEmpty(pkg.getName()) && isEmpty(pkg.getAbbrev())) {
+            if (isNullOrEmpty(pkg.getName()) && isNullOrEmpty(pkg.getAbbrev())) {
                 throw new MojoFailureException("Each configured package must have a `name` or `abbrev`");
             }
 
@@ -164,14 +166,14 @@ public class ResolveMojo extends AbstractMojo {
             if (project != null) {
 
                 @Nullable final String fileNamePropertyName = pkg.getSetFileNamePropertyName();
-                if (isNonEmpty(fileNamePropertyName)) {
+                if (isNotNullOrEmpty(fileNamePropertyName)) {
                     final String pkgInstanceFileName = pkgInstancePath.getFileName().toString();
                     project.getProperties().setProperty(fileNamePropertyName, pkgInstanceFileName);
                     getLog().debug("Set property: " + fileNamePropertyName + "=" + pkgInstanceFileName);
                 }
 
                 @Nullable final String pathPropertyName = pkg.getSetPathPropertyName();
-                if (isNonEmpty(pathPropertyName)) {
+                if (isNotNullOrEmpty(pathPropertyName)) {
                     project.getProperties().setProperty(pathPropertyName, pkgInstancePathAbsolute);
                     getLog().debug("Set property: " + pathPropertyName + "=" + pkgInstancePathAbsolute);
                 }
@@ -261,7 +263,7 @@ public class ResolveMojo extends AbstractMojo {
                 .evictIdleConnections(30, TimeUnit.SECONDS)
                 .evictExpiredConnections();
 
-        if (proxy != null && isNonEmpty(proxy.getUsername())) {
+        if (proxy != null && isNotNullOrEmpty(proxy.getUsername())) {
             final CredentialsProvider credentialsProvider = new BasicCredentialsProvider();
             credentialsProvider.setCredentials(
                     new AuthScope(proxy.getHost(), proxy.getPort()),
@@ -283,10 +285,10 @@ public class ResolveMojo extends AbstractMojo {
     }
 
     private @Nullable PackageInfo getPackageInfo(final Package pkg) throws MojoExecutionException {
-        getLog().info("Retrieving package info for " + (isNonEmpty(pkg.getName()) ? pkg.getName() : pkg.getAbbrev()));
+        getLog().info("Retrieving package info for " + (isNotNullOrEmpty(pkg.getName()) ? pkg.getName() : pkg.getAbbrev()));
         final String uri = getFindUri(pkg) + "&info=true";
         try {
-            @Nullable final Proxy proxy = MojoUtils.getProxyForUrl(proxies.get(), uri);
+            @Nullable final Proxy proxy = MojoUtils.getProxyForUrl(getProxies(), uri);
 
             final CloseableHttpClient client = buildHttpClient(proxy);
             final Executor executor = Executor.newInstance(client);
@@ -308,7 +310,11 @@ public class ResolveMojo extends AbstractMojo {
                     return null;
                 }
 
-                return new PackageInfo(root.getAttribute("sha256"), root.getAttribute("version"), root.getAttribute("path"));
+                final String sha256 = root.getAttribute("sha256");
+                final String version = root.getAttribute("version");
+                final String path = root.getAttribute("path");
+
+                return new PackageInfo(sha256, version, path);
             }
         } catch (final ConnectTimeoutException e) {
             getLog().error("Timed out whilst trying to connect to server at URI: " + uri);
@@ -327,8 +333,8 @@ public class ResolveMojo extends AbstractMojo {
         final StringBuilder builder = new StringBuilder();
         builder.append(getRepoUri());
         builder.append("/find?processor=");
-        if (isNonEmpty(elementalVersion)) {
-            if (isEmpty(elementalExistDbPkgCompatibleVersion)) {
+        if (isNotNullOrEmpty(elementalVersion)) {
+            if (isNullOrEmpty(elementalExistDbPkgCompatibleVersion)) {
                 getLog().info("Using Elemental EXPath Package compatibility version: " + elementalVersion);
                 builder.append(elementalVersion);
             } else {
@@ -340,27 +346,27 @@ public class ResolveMojo extends AbstractMojo {
             builder.append(existDbVersion);
         }
 
-        if (isNonEmpty(pkg.getName())) {
+        if (isNotNullOrEmpty(pkg.getName())) {
             builder.append("&name=");
             builder.append(pkg.getName());
         }
-        if (isNonEmpty(pkg.getAbbrev())) {
+        if (isNotNullOrEmpty(pkg.getAbbrev())) {
             builder.append("&abbrev=");
             builder.append(pkg.getAbbrev());
         }
-        if (isNonEmpty(pkg.getVersion())) {
+        if (isNotNullOrEmpty(pkg.getVersion())) {
             builder.append("&version=");
             builder.append(pkg.getVersion());
         }
-        if (isNonEmpty(pkg.getSemanticVersion())) {
+        if (isNotNullOrEmpty(pkg.getSemanticVersion())) {
             builder.append("&semver=");
             builder.append(pkg.getSemanticVersion());
         }
-        if (isNonEmpty(pkg.getSemanticVersionMin())) {
+        if (isNotNullOrEmpty(pkg.getSemanticVersionMin())) {
             builder.append("&semver-min=");
             builder.append(pkg.getSemanticVersionMin());
         }
-        if (isNonEmpty(pkg.getSemanticVersionMax())) {
+        if (isNotNullOrEmpty(pkg.getSemanticVersionMax())) {
             builder.append("&semver-max=");
             builder.append(pkg.getSemanticVersionMax());
         }
@@ -370,7 +376,7 @@ public class ResolveMojo extends AbstractMojo {
     private Path downloadPackage(final PackageInfo pkgInfo) throws MojoExecutionException {
         try {
             final String uri = getPackageUri(pkgInfo);
-            @Nullable final Proxy proxy = MojoUtils.getProxyForUrl(proxies.get(), uri);
+            @Nullable final Proxy proxy = MojoUtils.getProxyForUrl(getProxies(), uri);
 
             final CloseableHttpClient client = buildHttpClient(proxy);
             final Executor executor = Executor.newInstance(client);
@@ -393,7 +399,7 @@ public class ResolveMojo extends AbstractMojo {
         }
     }
 
-    protected String getPackageUri(final PackageInfo pkgInfo) {
+    String getPackageUri(final PackageInfo pkgInfo) {
         final StringBuilder builder = new StringBuilder();
         builder.append(getRepoUri());
         builder.append("/public/");
@@ -401,7 +407,14 @@ public class ResolveMojo extends AbstractMojo {
         return builder.toString();
     }
 
-    protected String getRepoUri() {
+    String getRepoUri() {
         return repoUri;
+    }
+
+    private List<Proxy> getProxies() {
+        if (proxies == null) {
+            this.proxies = MojoUtils.getProxies(session, decrypter);
+        }
+        return proxies;
     }
 }

@@ -25,10 +25,6 @@
  */
 package com.evolvedbinary.maven.plugins.expath.pkg.repository;
 
-import com.evolvedbinary.j8fu.Either;
-import com.evolvedbinary.j8fu.OptionalUtil;
-import com.evolvedbinary.j8fu.function.ConsumerE;
-import com.evolvedbinary.j8fu.tuple.Tuple2;
 import org.apache.commons.io.input.CloseShieldInputStream;
 import org.apache.commons.io.output.CountingOutputStream;
 import org.w3c.dom.Document;
@@ -41,16 +37,25 @@ import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.transform.TransformerException;
 import javax.xml.transform.stream.StreamResult;
-import java.io.*;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
-import static com.evolvedbinary.j8fu.Either.Left;
-import static com.evolvedbinary.j8fu.Either.Right;
-import static com.evolvedbinary.j8fu.tuple.Tuple.Tuple;
 import static com.evolvedbinary.maven.plugins.expath.pkg.repository.PackageInfo.METADATA_FILE_EXTENSION;
+import static com.evolvedbinary.maven.plugins.expath.pkg.repository.Utils.isNonEmpty;
 import static com.evolvedbinary.maven.plugins.expath.pkg.repository.XmlUtils.DOCUMENT_BUILDER_FACTORY;
 
 /**
@@ -62,7 +67,7 @@ class PackageDb {
 
     private static final String PACKAGE_DB_FILENAME = "packages.xml";
 
-    public static List<PackageInfo> findPackageInfos(final Path dir, final AbbrevAndOrName abbrevName)
+    public static List<PackageInfo> findPackageInfos(final Path dir, final PackageAbbrevAndOrName packageAbbrevAndOrName)
             throws IOException {
         final Path packageDb = dir.resolve(PACKAGE_DB_FILENAME);
         if (!Files.exists(packageDb)) {
@@ -78,11 +83,11 @@ class PackageDb {
 
                     // does this match the name or abbrev
                     boolean matches = false;
-                    if (abbrevName.getName().isPresent()) {
-                        matches = abbrevName.getName().get().equals(packageElem.getAttribute("name"));
+                    if (packageAbbrevAndOrName.name != null) {
+                        matches = packageAbbrevAndOrName.name.equals(packageElem.getAttribute("name"));
                     }
-                    if (matches == false && abbrevName.getAbbrev().isPresent()) {
-                        matches = abbrevName.getAbbrev().get().equals(packageElem.getAttribute("abbrev"));
+                    if (matches == false && packageAbbrevAndOrName.abbrev != null) {
+                        matches = packageAbbrevAndOrName.abbrev.equals(packageElem.getAttribute("abbrev"));
                     }
 
                     if (matches) {
@@ -110,7 +115,7 @@ class PackageDb {
         }
     }
 
-    public static void addPackageInfo(final Path dir, final AbbrevAndOrName abbrevName,
+    public static void addPackageInfo(final Path dir, final PackageAbbrevAndOrName abbrevName,
             final PackageInfo pkgInfo) throws IOException {
         final Path packageDb = dir.resolve(PACKAGE_DB_FILENAME);
 
@@ -119,7 +124,7 @@ class PackageDb {
             try {
 
                 // read into memory the current state of the database from disk
-                final Map<Either<String, String>, Set<String>> db;
+                final Map<PackageAbbrevOrName, Set<String>> db;
                 if (randomAccessFile.length() > 0) {
                     // NOTE: no need to close as opened on file descriptor, we also shield against loadDb closing the stream
                     final InputStream is = new CloseShieldInputStream(new FileInputStream(randomAccessFile.getFD()));
@@ -131,14 +136,14 @@ class PackageDb {
 
                 /* we de-normalise the abbrev and name into two separate entries in the db */
 
-                // add the new packageInfo to the database for the name
-                if (abbrevName.getName().isPresent()) {
-                    addToDb(db, Right(abbrevName.getName().get()), pkgInfo);
+                // add the new packageInfo to the database for the abbrev
+                if (abbrevName.abbrev != null) {
+                    addToDb(db, PackageAbbrevOrName.abbrev(abbrevName.abbrev), pkgInfo);
                 }
 
-                // add the new packageInfo to the database for the abbrev
-                if (abbrevName.getAbbrev().isPresent()) {
-                    addToDb(db, Left(abbrevName.getAbbrev().get()), pkgInfo);
+                // add the new packageInfo to the database for the name
+                if (abbrevName.name != null) {
+                    addToDb(db, PackageAbbrevOrName.name(abbrevName.name), pkgInfo);
                 }
 
                 // write out the new database to disk
@@ -162,8 +167,8 @@ class PackageDb {
         }
     }
 
-    private static void addToDb(final Map<Either<String, String>, Set<String>> db,
-            final Either<String, String> key, final PackageInfo pkgInfo) {
+    private static void addToDb(final Map<PackageAbbrevOrName, Set<String>> db,
+            final PackageAbbrevOrName key, final PackageInfo pkgInfo) {
         Set<String> currentEntry = db.get(key);
         if (currentEntry == null) {
             currentEntry = new LinkedHashSet<>();
@@ -172,19 +177,21 @@ class PackageDb {
         currentEntry.add(pkgInfo.getPath() + METADATA_FILE_EXTENSION);
     }
 
-    private static void saveDb(final Map<Either<String, String>, Set<String>> db, final OutputStream os)
+    private static void saveDb(final Map<PackageAbbrevOrName, Set<String>> db, final OutputStream os)
             throws ParserConfigurationException, TransformerException {
         final DocumentBuilder documentBuilder = DOCUMENT_BUILDER_FACTORY.newDocumentBuilder();
         final Document document = documentBuilder.newDocument();
         final Element packagesElem = document.createElement("packages");
 
-        for (final Map.Entry<Either<String, String>, Set<String>> entries : db.entrySet()) {
+        for (final Map.Entry<PackageAbbrevOrName, Set<String>> entries : db.entrySet()) {
             final Element packageElem = document.createElement("package");
-            final Tuple2<String, String> attr = entries.getKey().fold(
-                    abbrev -> Tuple("abbrev", abbrev),
-                    name -> Tuple("name", name)
-            );
-            packageElem.setAttribute(attr._1, attr._2);
+
+            if (entries.getKey().isAbbrev()) {
+                packageElem.setAttribute("abbrev", entries.getKey().get());
+            } else {
+                packageElem.setAttribute("name", entries.getKey().get());
+            }
+
             for (final String packageInfoPath : entries.getValue()) {
                 final Element packageInfo = document.createElement("packageInfo");
                 packageInfo.setAttribute("path", packageInfoPath);
@@ -197,9 +204,9 @@ class PackageDb {
         XmlUtils.serialize(document, new StreamResult(os));
     }
 
-    private static Map<Either<String, String>, Set<String>> loadDb(final InputStream is)
+    private static Map<PackageAbbrevOrName, Set<String>> loadDb(final InputStream is)
             throws IOException, SAXException, ParserConfigurationException {
-        final Map<Either<String, String>, Set<String>> db = new LinkedHashMap<>();
+        final Map<PackageAbbrevOrName, Set<String>> db = new LinkedHashMap<>();
         withPackages(is, packageElem -> {
             final Set<String> packageInfoPaths = new LinkedHashSet<>();
             withPackageInfos(packageElem, packageInfoElem -> {
@@ -207,18 +214,20 @@ class PackageDb {
                 packageInfoPaths.add(path);
             });
 
-            final Either<String, String> packageAbbrevOrName = OptionalUtil.toLeft(
-                    Optional.ofNullable(packageElem.getAttribute("abbrev"))
-                            .filter(s -> !s.isEmpty())
-                    ,
-                    () -> packageElem.getAttribute("name"));
+            final PackageAbbrevOrName packageAbbrevOrName;
+            final String abbrev = packageElem.getAttribute("abbrev");
+            if (isNonEmpty(abbrev)) {
+                packageAbbrevOrName = PackageAbbrevOrName.abbrev(abbrev);
+            } else {
+                packageAbbrevOrName = PackageAbbrevOrName.name(packageElem.getAttribute("name"));
+            }
 
             db.put(packageAbbrevOrName, packageInfoPaths);
         });
         return db;
     }
 
-    private static void withPackages(final InputStream is, final ConsumerE<Element, IOException> packageConsumer)
+    private static void withPackages(final InputStream is, final PackageInfoConsumer packageConsumer)
             throws ParserConfigurationException, IOException, SAXException {
         final DocumentBuilder documentBuilder = DOCUMENT_BUILDER_FACTORY.newDocumentBuilder();
         final Document document = documentBuilder.parse(is);
@@ -231,7 +240,7 @@ class PackageDb {
     }
 
     private static void withPackageInfos(final Element packageElem,
-            final ConsumerE<Element, IOException> packageInfoConsumer) throws IOException {
+            final PackageInfoConsumer packageInfoConsumer) throws IOException {
         final NodeList packageInfoElems = packageElem.getElementsByTagName("packageInfo");
         for (int i = 0; i < packageInfoElems.getLength(); i++) {
             final Element packageInfoElem = (Element) packageInfoElems.item(i);
@@ -239,17 +248,8 @@ class PackageDb {
         }
     }
 
-    public static class AbbrevAndOrName extends Tuple2<Optional<String>, Optional<String>> {
-        public AbbrevAndOrName(final Optional<String> abbrev, final Optional<String> name) {
-            super(abbrev, name);
-        }
-
-        public Optional<String> getAbbrev() {
-            return _1;
-        }
-
-        public Optional<String> getName() {
-            return _2;
-        }
+    @FunctionalInterface
+    private interface PackageInfoConsumer {
+        void accept(final Element packageInfoElement) throws IOException;
     }
 }

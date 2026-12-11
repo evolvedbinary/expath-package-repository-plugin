@@ -25,11 +25,11 @@
  */
 package com.evolvedbinary.maven.plugins.expath.pkg.repository;
 
-
-import com.evolvedbinary.j8fu.function.RunnableE;
 import org.junit.Test;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.fail;
 
 public class SemanticVersionTest {
 
@@ -194,12 +194,17 @@ public class SemanticVersionTest {
         assertEquals("27.0.0-RC6.1.3+goodbye", semanticVersion.toString());
     }
 
-    private static <T extends Exception> void assertThrows(final Class<T> clazz, final RunnableE<T> lambda) {
+    private static <T extends Throwable> void assertThrows(final Class<T> clazz, final ThrowableUnit<T> unit) {
         try {
-            lambda.run();
+            unit.run();
             fail("Excepted " + clazz.getName() + ", but no exception was thrown");
-        } catch (final Exception e) {
-            assertEquals(e.getMessage(), clazz, e.getClass());
+        } catch (final Throwable t) {
+            assertEquals(t.getMessage(), clazz, t.getClass());
         }
+    }
+
+    @FunctionalInterface
+    private interface ThrowableUnit<T extends Throwable> {
+        void run() throws T;
     }
 }

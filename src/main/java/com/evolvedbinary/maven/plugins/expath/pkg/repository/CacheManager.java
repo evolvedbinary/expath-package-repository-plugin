@@ -25,7 +25,6 @@
  */
 package com.evolvedbinary.maven.plugins.expath.pkg.repository;
 
-import com.evolvedbinary.j8fu.tuple.Tuple2;
 import org.apache.maven.plugin.logging.Log;
 
 import javax.annotation.Nullable;
@@ -38,11 +37,10 @@ import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 
-import static com.evolvedbinary.j8fu.tuple.Tuple.Tuple;
 import static com.evolvedbinary.maven.plugins.expath.pkg.repository.FileUtils.sha256;
 import static com.evolvedbinary.maven.plugins.expath.pkg.repository.PackageInfo.METADATA_FILE_EXTENSION;
+import static com.evolvedbinary.maven.plugins.expath.pkg.repository.Utils.nullIfEmpty;
 
 class CacheManager {
     private final Path dir;
@@ -63,7 +61,7 @@ class CacheManager {
      *
      */
     public @Nullable Path get(final Package pkg, final @Nullable PackageInfo pkgInfo) throws IOException {
-        final Tuple2<SemanticVersion, Path> cachedVersion = getVersionFromCache(pkg);
+        @Nullable final SemanticVersionAndPath cachedVersion = getVersionFromCache(pkg);
         if (cachedVersion == null) {
             return null;
         }
@@ -71,23 +69,23 @@ class CacheManager {
         if (pkgInfo != null) {
             final SemanticVersion pkgInfoVersion = SemanticVersion.parse(pkgInfo.getVersion());
 
-            if (cachedVersion._1.compareTo(pkgInfoVersion) != 0) {
+            if (cachedVersion.semanticVersion.compareTo(pkgInfoVersion) != 0) {
                 // the version from the cache is not the latest/correct
                 return null;
             }
 
             //
-            if (!sha256(cachedVersion._2).equals(pkgInfo.getSha256())) {
+            if (!sha256(cachedVersion.path).equals(pkgInfo.getSha256())) {
                 // sha256 does not match!
-                log.warn("SHA-256 checksum of " + cachedVersion._2.getFileName() + " does not match remote server version, cached version will be refreshed...");
+                log.warn("SHA-256 checksum of " + cachedVersion.path.getFileName() + " does not match remote server version, cached version will be refreshed...");
                 return null;
             }
         }
 
-        return cachedVersion._2;
+        return cachedVersion.path;
     }
 
-    private @Nullable Tuple2<SemanticVersion, Path> getVersionFromCache(final Package pkg) throws IOException {
+    private @Nullable SemanticVersionAndPath getVersionFromCache(final Package pkg) throws IOException {
         final List<PackageInfo> cachedPackageInfos = PackageDb.findPackageInfos(dir, getAbbrevAndOrName(pkg));
         if (cachedPackageInfos.isEmpty()) {
             return null;
@@ -109,12 +107,12 @@ class CacheManager {
 
             if (pkgVersion != null) {
                 if (pkgVersion.compareTo(filePackageVersion) == 0) {
-                    return Tuple(filePackageVersion, dir.resolve(cachedPackageInfo.getPath()));
+                    return new SemanticVersionAndPath(filePackageVersion, dir.resolve(cachedPackageInfo.getPath()));
                 }
 
             } else if (pkgSemanticVersion != null) {
                 if (pkgSemanticVersion.compareTo(filePackageVersion) == 0) {
-                    return Tuple(filePackageVersion, dir.resolve(cachedPackageInfo.getPath()));
+                    return new SemanticVersionAndPath(filePackageVersion, dir.resolve(cachedPackageInfo.getPath()));
                 }
 
             } else if (pkgSemanticVersionMin != null) {
@@ -141,7 +139,7 @@ class CacheManager {
             return null;
         }
 
-        return Tuple(latestVersion, latestVersionPath);
+        return new SemanticVersionAndPath(latestVersion, latestVersionPath);
     }
 
     public void put(final Package pkg, final PackageInfo pkgInfo, final Path path) throws IOException {
@@ -158,10 +156,10 @@ class CacheManager {
         PackageDb.addPackageInfo(dir, getAbbrevAndOrName(pkg), pkgInfo);
     }
 
-    static PackageDb.AbbrevAndOrName getAbbrevAndOrName(final Package pkg) {
-        final Optional<String> abbrev = Optional.ofNullable(pkg.getAbbrev()).filter(s -> !s.isEmpty());
-        final Optional<String> name = Optional.ofNullable(pkg.getName()).filter(s -> !s.isEmpty());
-        return new PackageDb.AbbrevAndOrName(abbrev, name);
+    static PackageAbbrevAndOrName getAbbrevAndOrName(final Package pkg) {
+        @Nullable final String abbrev = nullIfEmpty(pkg.getAbbrev());
+        @Nullable final String name = nullIfEmpty(pkg.getName());
+        return new PackageAbbrevAndOrName(abbrev, name);
     }
 
     private void serialize(final PackageInfo pkgInfo, final Path path) throws IOException {

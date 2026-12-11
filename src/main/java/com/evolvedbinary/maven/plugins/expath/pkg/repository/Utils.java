@@ -29,11 +29,51 @@ import javax.annotation.Nullable;
 
 class Utils {
 
-    public static boolean isEmpty(@Nullable final String s) {
+    /**
+     * Return true if the string is null or empty.
+     *
+     * @param s the string to test.
+     *
+     * @return true if the string is null or empty, false otherwise.
+     */
+    public static boolean isNullOrEmpty(@Nullable final String s) {
         return s == null || s.isEmpty();
     }
 
-    public static boolean isNonEmpty(@Nullable final String s) {
+    /**
+     * Return true if the string is not null and is not empty.
+     *
+     * @param s the string to test.
+     *
+     * @return true if the string is not null and is not empty, false otherwise.
+     */
+    public static boolean isNotNullOrEmpty(@Nullable final String s) {
         return s != null && !s.isEmpty();
+    }
+
+    /**
+     * Return true if the string is not empty.
+     *
+     * @param s the string to test.
+     *
+     * @return true if the string is not empty, false otherwise.
+     */
+    public static boolean isNonEmpty(final String s) {
+        return !s.isEmpty();
+    }
+
+    /**
+     * Returns the input String if it is not null, and is not empty,
+     * otherwise returns null;
+     *
+     * @param s the string to test.
+     *
+     * @return the String if it is not null, and is not empty, otherwise null.
+     */
+    public static @Nullable String nullIfEmpty(@Nullable final String s) {
+        if (s == null || s.isEmpty()) {
+            return null;
+        }
+        return s;
     }
 }
