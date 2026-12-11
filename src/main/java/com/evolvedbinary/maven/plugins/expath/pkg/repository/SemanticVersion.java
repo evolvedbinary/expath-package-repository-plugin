@@ -36,7 +36,7 @@ import java.util.regex.Pattern;
  *
  * @author <a href="mailto:adam@evolvedbinary.com">Adam Retter</a>
  */
-public class SemanticVersion implements Comparable<SemanticVersion> {
+class SemanticVersion implements Comparable<SemanticVersion> {
     private static final Pattern PTN_SEMVER = Pattern.compile("([0-9]+)(?:\\.([0-9]+))?(?:\\.([0-9]+))?(?:-([0-9A-Za-z\\-]+(?:\\.[0-9A-Za-z\\-])*))?(?:\\+([0-9A-Za-z\\-]+(?:\\.[0-9A-Za-z\\-])*))?");
 
     private final int major;

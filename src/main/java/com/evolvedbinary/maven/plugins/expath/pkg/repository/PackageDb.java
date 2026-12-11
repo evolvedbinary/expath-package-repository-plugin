@@ -58,7 +58,7 @@ import static com.evolvedbinary.maven.plugins.expath.pkg.repository.XmlUtils.DOC
  *
  * Used by the {@link CacheManager}.
  */
-public class PackageDb {
+class PackageDb {
 
     private static final String PACKAGE_DB_FILENAME = "packages.xml";
 

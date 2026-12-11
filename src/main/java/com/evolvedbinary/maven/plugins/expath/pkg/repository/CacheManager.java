@@ -44,7 +44,7 @@ import static com.evolvedbinary.j8fu.tuple.Tuple.Tuple;
 import static com.evolvedbinary.maven.plugins.expath.pkg.repository.FileUtils.sha256;
 import static com.evolvedbinary.maven.plugins.expath.pkg.repository.PackageInfo.METADATA_FILE_EXTENSION;
 
-public class CacheManager {
+class CacheManager {
     private final Path dir;
     private final Log log;
 

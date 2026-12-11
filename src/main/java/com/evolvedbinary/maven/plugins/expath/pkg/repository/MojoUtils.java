@@ -38,7 +38,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.StringTokenizer;
 
-public class MojoUtils {
+class MojoUtils {
 
     public static List<Proxy> getProxies(final MavenSession mavenSession, final SettingsDecrypter decrypter) {
         if (mavenSession == null ||

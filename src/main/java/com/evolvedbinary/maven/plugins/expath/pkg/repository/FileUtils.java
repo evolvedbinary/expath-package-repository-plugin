@@ -33,7 +33,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
-public class FileUtils {
+class FileUtils {
 
     public static String sha256(final Path path) throws IOException {
         final MessageDigest digest;

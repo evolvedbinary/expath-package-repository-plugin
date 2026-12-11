@@ -40,7 +40,7 @@ import java.io.IOException;
 import static com.evolvedbinary.maven.plugins.expath.pkg.repository.XmlUtils.DOCUMENT_BUILDER_FACTORY;
 import static com.evolvedbinary.maven.plugins.expath.pkg.repository.XmlUtils.TRANSFORMER_FACTORY;
 
-public class PackageInfo {
+class PackageInfo {
 
     public static final String METADATA_FILE_EXTENSION = ".xml";
 
