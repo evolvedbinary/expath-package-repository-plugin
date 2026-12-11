@@ -185,7 +185,7 @@ public class ResolveMojo extends AbstractMojo {
             final CacheManager cacheManager;
             if (cache) {
                 final Path cacheDir = Optional.ofNullable(cacheDirectory).map(File::toPath)
-                        .orElseGet(() -> Paths.get(this.session.getLocalRepository().getBasedir()).resolve(".cache").resolve("public-xar-repo-plugin"));
+                        .orElseGet(() -> Paths.get(this.session.getLocalRepository().getBasedir()).resolve(".cache").resolve("expath-package-repository-plugin"));
                 getLog().debug("Cache is: " + cacheDir.toAbsolutePath().toString());
                 Files.createDirectories(cacheDir);
                 cacheManager = new CacheManager(cacheDir, getLog());

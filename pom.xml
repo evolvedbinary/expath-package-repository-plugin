@@ -35,7 +35,7 @@
 
   <name>EXPath Package Repository Maven Plugin</name>
   <description>Maven plugin to download EXPath Package files from a EXPath Package Repository</description>
-  <url>https://github.com/evolvedbinary/public-xar-repo-plugin</url>
+  <url>https://github.com/evolvedbinary/expath-package-repository-plugin</url>
   <inceptionYear>2019</inceptionYear>
 
   <organization>
@@ -61,9 +61,9 @@
   </developers>
 
   <scm>
-    <connection>scm:git:https://github.com/evolvedbinary/public-xar-repo-plugin.git</connection>
-    <developerConnection>scm:git:https://github.com/evolvedbinary/public-xar-repo-plugin.git</developerConnection>
-    <url>scm:git:https://github.com/evolvedbinary/public-xar-repo-plugin.git</url>
+    <connection>scm:git:https://github.com/evolvedbinary/expath-package-repository-plugin.git</connection>
+    <developerConnection>scm:git:https://github.com/evolvedbinary/expath-package-repository-plugin.git</developerConnection>
+    <url>scm:git:https://github.com/evolvedbinary/expath-package-repository-plugin.git</url>
     <tag>expath-package-repository-plugin-1.5.0</tag>
   </scm>
 
