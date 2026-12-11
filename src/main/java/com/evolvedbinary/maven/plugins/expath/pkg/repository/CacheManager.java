@@ -158,9 +158,9 @@ public class CacheManager {
         PackageDb.addPackageInfo(dir, getAbbrevAndOrName(pkg), pkgInfo);
     }
 
-    private PackageDb.AbbrevAndOrName getAbbrevAndOrName(final Package pkg) {
+    static PackageDb.AbbrevAndOrName getAbbrevAndOrName(final Package pkg) {
         final Optional<String> abbrev = Optional.ofNullable(pkg.getAbbrev()).filter(s -> !s.isEmpty());
-        final Optional<String> name = Optional.ofNullable(pkg.getAbbrev()).filter(s -> !s.isEmpty());
+        final Optional<String> name = Optional.ofNullable(pkg.getName()).filter(s -> !s.isEmpty());
         return new PackageDb.AbbrevAndOrName(abbrev, name);
     }
 
