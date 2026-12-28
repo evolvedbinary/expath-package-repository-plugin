@@ -41,11 +41,12 @@ public class ResolveMojoTest extends AbstractMojoTestCase {
 
     public void testMojoGoal() throws Exception {
         final File testPom = new File(getBasedir(), "src/test/resources/unit/resolve-basic-test/pom.xml");
-        final ResolveMojo mojo = (ResolveMojo) lookupMojo("resolve", testPom);
+        final ResolveMojo mojo = lookupMojo("resolve", testPom);
         assertNotNull(mojo);
 
         assertEquals("http://some-other-repo.com", mojo.getRepoUri());
+        final SemanticVersion compatibleProcessorVersion = SemanticVersion.parse("7.0.0");
         final PackageInfo packageInfo = new PackageInfo("no-sha256", "1.0.0", "some-package.xar");
-        assertEquals("http://some-other-repo.com/public/some-package.xar", mojo.getPackageUri(packageInfo));
+        assertEquals("http://some-other-repo.com/public/some-package.xar", mojo.getRemoteExpathPackageRepository(compatibleProcessorVersion).getPackageUri(packageInfo));
     }
 }
