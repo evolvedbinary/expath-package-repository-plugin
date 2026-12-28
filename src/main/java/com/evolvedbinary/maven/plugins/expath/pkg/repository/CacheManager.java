@@ -46,7 +46,7 @@ class CacheManager {
     private final Path dir;
     private final Log log;
 
-    public CacheManager(final Path dir, final Log log) {
+    CacheManager(final Path dir, final Log log) {
         this.dir = dir;
         this.log = log;
     }

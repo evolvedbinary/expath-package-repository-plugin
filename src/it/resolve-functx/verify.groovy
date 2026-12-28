@@ -55,8 +55,9 @@ def checksum(final InputStream is) {
         md = dis.getMessageDigest()
 
         // bytes to hex
-        final StringBuilder result = new StringBuilder()
-        for (byte b : md.digest()) {
+        final byte[] bytes = md.digest()
+        final StringBuilder result = new StringBuilder(bytes.length * 2)
+        for (final byte b : bytes) {
             result.append(String.format("%02x", b))
         }
         return result.toString()

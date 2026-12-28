@@ -52,10 +52,12 @@ class FileUtils {
         }
 
         final byte[] hash = digest.digest();
-        final StringBuilder hexString = new StringBuilder();
+        final StringBuilder hexString = new StringBuilder(hash.length * 2);
         for (int i = 0; i < hash.length; i++) {
             String hex = Integer.toHexString(0xff & hash[i]);
-            if(hex.length() == 1) hexString.append('0');
+            if (hex.length() == 1) {
+                hexString.append('0');
+            }
             hexString.append(hex);
         }
 

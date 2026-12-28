@@ -30,9 +30,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Parser for Semantic Versioning 2.0.0
+ * Parser for Semantic Versioning 2.0.0.
  *
- * See https://semver.org/
+ * See <a href="https://semver.org/">Semantic Versioning 2.0.0</a>
  *
  * @author <a href="mailto:adam@evolvedbinary.com">Adam Retter</a>
  */
@@ -135,8 +135,24 @@ class SemanticVersion implements Comparable<SemanticVersion> {
 
     @Override
     public String toString() {
-        return major + "." + minor + "." + patch +
-                (preReleaseLabel != null ? "-" + preReleaseLabel : "") +
-                (buildLabel != null ? "+" + buildLabel : "");
+        final StringBuilder versionStr =
+                new StringBuilder(5)
+                        .append(major)
+                        .append('.')
+                        .append(minor)
+                        .append('.')
+                        .append(patch);
+
+        if (preReleaseLabel != null) {
+            versionStr.append('-');
+            versionStr.append(preReleaseLabel);
+        }
+
+        if (buildLabel != null) {
+            versionStr.append('+');
+            versionStr.append(buildLabel);
+        }
+
+        return versionStr.toString();
     }
 }
